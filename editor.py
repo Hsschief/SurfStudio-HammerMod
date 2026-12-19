@@ -16,7 +16,7 @@ WARN='#ffb886'
 class Editor(tk.Tk):
     def __init__(self,addon=None):
         super().__init__()
-        self.title('SurfStudio-HammerMod 2.1 beta 1   /   CS2 ramp editor')
+        self.title('SurfStudio-HammerMod 2.1.0 Beta 2   /   CS2 ramp editor')
         self.geometry(f'1100x{min(820,max(680,self.winfo_screenheight()-90))}')
         self.minsize(990,675)
         self.configure(bg=BG)
@@ -120,7 +120,7 @@ class Editor(tk.Tk):
     def about(self):
         from tkinter import messagebox
         messagebox.showinfo('About SurfStudio-HammerMod',
-            'SurfStudio-HammerMod 2.1.0 beta 1\n© 2026 SurfStudio contributors\n\n'
+            'SurfStudio-HammerMod 2.1.0 Beta 2\n© 2026 SurfStudio contributors\n\n'
             'Free software under GNU GPL version 3 only. You may modify and redistribute it under those terms. '
             'Provided without warranty. See LICENSE and the licenses folder alongside the app.\n\n'
             'Independent tool for CS2 Hammer. No affiliation with Valve.',parent=self)
@@ -274,7 +274,7 @@ class Editor(tk.Tk):
             polygons.append((p[:,2].mean(),p,color))
         for _,p,color in sorted(polygons,key=lambda item:-item[0]):
             c.create_polygon(*p[:,:2].flatten(),fill=color,outline='#90bfce')
-        c.create_text(16,18,text='LINKED SAVE    /    '+self.session.link.path.name,fill=ACCENT,anchor='w')
+        c.create_text(16,18,text=('AWAITING PREFAB' if self.session.link.waiting else 'LINKED SAVE')+'    /    '+self.session.link.path.name,fill=ACCENT,anchor='w')
         c.create_text(16,h-18,text='Player clips' if self.clips.get() else 'Saved visual mesh',fill=MUTED,anchor='w')
         self.stats.config(text=stats,fg=ACCENT)
         self.note.config(text='Edit the visible mesh in Hammer and save. Toggle Clips to check collision. The fields on the left belong to the separate generator.',fg=MUTED)
@@ -382,6 +382,17 @@ def main():
             app.session.poll()
             assert before!=app.stats['text'] and 'Updated' in app.session.status.get()
             results.append(['Saved wedge',before,app.stats['text']])
+            app.session.stop('Test complete')
+            doc.node(ids[0])['physicsType']='none'
+            demo.write_bytes(doc.to_bytes())
+            before=demo.read_bytes()
+            app.session.start(demo,current=True)
+            assert app.session.link.waiting and demo.read_bytes()==before
+            ramps.attach_reference(doc,'maps/prefabs/surfstudio/'+bridge.sidecar(demo).name)
+            demo.write_bytes(doc.to_bytes())
+            before=demo.read_bytes()
+            results.append(['Direct map',app.session.link.update()])
+            assert not app.session.link.waiting and demo.read_bytes()==before
             (ROOT/'self-check.json').write_text(json.dumps(results,indent=2))
         app.destroy()
         return

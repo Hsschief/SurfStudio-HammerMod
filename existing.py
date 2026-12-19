@@ -59,7 +59,7 @@ class Session:
             self.stop('Clip updates paused. Resume the link to rebuild from the latest save.')
             return
         try:
-            name=filedialog.askopenfilename(title='Select the linked visual VMAP, not the clips',initialdir=self.target(),filetypes=[('Linked bank','*.vmap')])
+            name=filedialog.askopenfilename(title='Select the linked visual VMAP, not the clips',initialdir=self.addon()/'maps',filetypes=[('Linked map or ramp','*.vmap')])
             if name:
                 path=Path(name).resolve()
                 if not path.is_relative_to((self.addon()/'maps').resolve()):
@@ -72,18 +72,25 @@ class Session:
         self.app.reopen.set(False)
         self.watch_btn.config(text='Resume link…')
         self.status.set(msg)
-    def start(self,path,force=False):
-        link=bridge.Link.open(path)
-        if force:link.update(True)
+    def start(self,path,force=False,current=False):
+        link=bridge.Link.current(path) if current else bridge.Link.open(path)
+        if force and not link.direct:link.update(True)
         self.link=link
         self.app.show_link(True)
         self.clipstat=bridge.sidecar(path).stat().st_mtime_ns
         self.laststat=path.stat().st_mtime_ns
         if bridge.digest(path)!=link.previous:self.laststat=None
         self.pending=0
-        self.saved(path)
+        if link.direct:
+            self.last=path
+            self.open_btn.config(state='normal')
+            self.report('Watching your saved map. Check for overlapping old collision before compiling.')
+        else:self.saved(path)
         self.watch_btn.config(text='Pause link')
-        self.status.set('Watching '+path.name+'   •   Edit the visible mesh in Hammer and save.')
+        if link.waiting:
+            self.status.set('Waiting for '+bridge.sidecar(path).name+' in '+path.name)
+            self.report('No ramp collision yet. Place '+bridge.sidecar(path).name+' once at (0, 0, 0), rotation 0, scale 1 in Hammer and save. Restore visual physics if cancelling.',True)
+        else:self.status.set('Watching '+path.name+'   •   Edit the visible mesh in Hammer and save.')
     def poll(self):
         try:
             while not self.messages.empty():self.report(*self.messages.get())
@@ -182,7 +189,7 @@ class Source(tk.Toplevel):
             t.insert('','end',iid='r'+str(j),values=('Prefab','','','','',ref))
         self.details=label(f'{len(entries)} candidate meshes. {len(skip)} skipped. '+', '.join(skip[:2]),MUTED)
         self.details.config(height=3)
-        label('Link map copy keeps the whole level. Other exports contain only your selected ramp. Clipped copies preserve the visible mesh and UVs. Reshape rebuilds the shell with the first surface material and new UVs.',MUTED)
+        label('Link current map reads all saved sets named SurfStudio, SurfStudio 1, SurfStudio 2, etc. Use one set per bank. Set visible mesh physics to None, save, then place one generated prefab per map.',MUTED)
         line=tk.Frame(self,bg=BG)
         line.pack(fill='x',padx=16,pady=5)
         self.name=tk.StringVar(value='ss_'+bridge.re.sub('[^a-z0-9_]','_',path.stem.lower().removeprefix('ss_')[:34])+'_edit')
@@ -193,9 +200,10 @@ class Source(tk.Toplevel):
         self.reshape.pack(side='right',padx=6)
         row=tk.Frame(self,bg=BG)
         row.pack(fill='x',padx=16,pady=6)
+        button(row,'Link current map',self.current,True).pack(side='left',padx=(0,6))
         self.outputs=[]
         for title,mode in [('Link ramp','linked'),('Link map copy','level'),('Save clipped copy','combined'),('Clips only','only')]:
-            b=button(row,title,lambda m=mode:self.write(m),mode=='linked')
+            b=button(row,title,lambda m=mode:self.write(m))
             b.pack(side='left',padx=(0,6))
             self.outputs.append(b)
         self.launch=tk.BooleanVar(value=False)
@@ -259,6 +267,14 @@ class Source(tk.Toplevel):
         app.pose.config(text='Source position   /   '+str(tuple(round(float(x),1) for x in offset))+'   •   Reset to local')
         self.session.report('Rebuilding a new shell from '+self.path.name+'. Entry center and heading retained. The source is unchanged.')
         self.destroy()
+    def current(self):
+        try:
+            if self.path.resolve().parent!=(self.session.addon()/'maps').resolve():
+                raise ValueError('Select a map in the current addon’s maps folder.')
+            self.session.start(self.path,current=True)
+            self.destroy()
+        except Exception as e:self.details.config(text=str(e),fg=WARN)
+
     def write(self,mode):
         try:
             if self.stamp!=self.path.stat().st_mtime_ns:raise ValueError('Source changed. Reload it first.')

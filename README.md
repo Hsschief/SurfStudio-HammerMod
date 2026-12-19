@@ -1,12 +1,12 @@
 # SurfStudio-HammerMod
 
-**2.1.0-beta.1 · Windows x64 · Stock Counter-Strike 2 Hammer**
+**2.1.0-beta.2 · Windows x64 · Stock Counter-Strike 2 Hammer**
 
-Edit a ramp in Hammer, press **Ctrl+S**, and check the updated player clips in SurfStudio. The companion reads saved VMAPs and writes ordinary prefab files. It runs separately from Hammer and uses no process injection, keyboard hooks or clipboard monitoring.
+Link multiple ramps in your current map. Edit a ramp in Hammer, press **Ctrl+S**, and check the updated player clips in SurfStudio. The companion reads saved VMAPs and writes ordinary prefab files. It runs separately from Hammer and uses no process injection, keyboard hooks or clipboard monitoring.
 
 ## Start here
 
-[Download the Windows beta](https://github.com/Hsschief/SurfStudio-HammerMod/releases/download/v2.1.0-beta.1/SurfStudio-HammerMod-2.1.0-beta.1-Windows-x64.zip) · [Create a ramp](#create-a-ramp) · [Edit and clip an existing ramp](#edit-and-clip-an-existing-ramp) · [Choose an output](#choose-an-output)
+[Download the Windows beta](https://github.com/Hsschief/SurfStudio-HammerMod/releases/download/v2.1.0-beta.2/SurfStudio-HammerMod-2.1.0-beta.2-Windows-x64.zip) · [Create a ramp](#create-a-ramp) · [Edit and clip an existing ramp](#edit-and-clip-an-existing-ramp) · [Choose an output](#choose-an-output)
 
 1. Install **CS2 Workshop Tools**, create an addon and open it in Hammer.
 2. Extract the entire Windows ZIP to a writable folder and run **SurfStudio-HammerMod.exe**. Python and NumPy are included.
@@ -14,7 +14,7 @@ Edit a ramp in Hammer, press **Ctrl+S**, and check the updated player clips in S
 
 ![First-run setup with the CS2 folder and example addon selected](docs/images/setup.jpg)
 
-The screenshots use `surf_lab`. Substitute your own addon. Click any screenshot to enlarge it.
+The direct-link screenshots show Beta 2. The generator and copy tutorials use Beta 1. The screenshots use `surf_lab`. Substitute your own addon. Click any screenshot to enlarge it.
 
 ## Create a ramp
 
@@ -46,6 +46,42 @@ HU means Hammer units. For a straight bank, choose **straight** and set **Length
 The prefab is saved under `content/csgo_addons/<addon>/maps/prefabs/hammer_banks/`. For automatic clip updates after mesh edits in Hammer, create a link using the next tutorial.
 
 ## Edit and clip an existing ramp
+
+### Link current map
+
+**One map, one clip prefab, multiple ramps.** Keep working in your original VMAP. Hammer saves the level. SurfStudio reads its saved object selection sets and updates the collision prefab. If you prefer to keep the original untouched, use [Link map copy](#try-it-on-a-copy) instead.
+
+#### Set up once
+
+1. Back up your map. Save it directly under `content/csgo_addons/<addon>/maps/` using lowercase letters, digits and underscores, for example `surf_coast.vmap`.
+2. In Hammer **Objects** mode, select only the visible world meshes of one connected bank. Press **Ctrl+R** and name the object selection set `SurfStudio 1`. Set those meshes’ **Physics Type** to **None** and save with **Ctrl+S**.
+3. In SurfStudio choose **Edit / clip existing…**, open that VMAP and click **Link current map**. The button uses **all saved SurfStudio sets**, regardless of the highlighted inspector rows or output name.
+4. In Hammer’s Asset Browser, search for the filename SurfStudio displays, such as `map_surf_coast_clips.vmap`. Place it **once** at position `0 0 0`, rotation `0 0 0`, scale `1 1 1`, outside groups. Save and wait for **Updated**.
+
+> Disabling visual physics leaves the ramp without its own collision. Finish placing the prefab before compiling, or restore the original physics if you cancel. Check for older clips manually. Direct linking does not retire them.
+
+![Beta 2 inspector with two candidate meshes and Link current map at the lower left](docs/images/direct-map.jpg)
+
+#### Add more banks and edit
+
+For the next bank, create `SurfStudio 2`, set its visible meshes’ physics to **None** and save. Repeat with `SurfStudio 3` and so on. Each mesh belongs to one set. Keep the same prefab. No second link or map copy is needed.
+
+Hide **Player Clip** in **Auto Vis Groups**, edit the visible ramp in Hammer and press **Ctrl+S**. Watch the bank count in SurfStudio. Toggle **Clips** and drag the preview to see the riding faces. The disabled generator fields describe a separate recipe.
+
+![SurfStudio showing two linked banks, four updated clip meshes and inclinations of 51.427 and 58.331 degrees](docs/images/direct-clips.jpg)
+
+Turn **Player Clip** back on. If the count or shape is stale, **save all pending edits**, press **Ctrl+Shift+F12** and confirm **Reload**. In our two-wedge test Hammer showed two clips until we reloaded. It then showed four clips in one prefab, with both numbered sets still present.
+
+![Stock Hammer after reload showing two red ramps, two numbered selection sets, four player clips and one prefab](docs/images/hammer-two-ramps.jpg)
+
+#### Resume or troubleshoot
+
+- After restarting SurfStudio, choose **Resume link…** and select the original map. Keep its generated prefab in `maps/prefabs/surfstudio/`. Direct mode uses the saved sets and needs no `.surf.json`.
+- Reserve `SurfStudio` and `SurfStudio <word>` for tracked sets. Removing or renaming a set can remove its collision. Check the linked bank count after changes.
+- If a set contains unsupported geometry or a mesh appears twice, correct the selection sets, save and resume. A misplaced prefab must be reset to the world origin.
+- To keep using a Beta 1 linked map copy, choose **Resume link…** with its existing tracking file beside it.
+
+## Try it on a copy
 
 ### 1. Pick the visible mesh
 
@@ -98,6 +134,7 @@ To continue another day, choose **Resume link…** and select the linked visual 
 
 | Action | Result |
 | --- | --- |
+| Link current map | All named ramp sets in your current VMAP share a single generated clip prefab |
 | Link map copy | Separate map containing the rest of the level, tracked meshes with physics disabled, a tracking JSON file and a clip prefab |
 | Link ramp | Only the chosen meshes and their linked clip prefab |
 | Save clipped copy | Standalone prefab with the selected visual meshes, UVs and clips |
@@ -113,7 +150,7 @@ To continue another day, choose **Resume link…** and select the linked visual 
 
 ## Beta limits
 
-Exact clipping supports one connected strip of up to 512 riding faces, with upward inclinations from 40° to below 85°. It merges coplanar splits, including matching T-junctions. Repair gaps, holes, branches and warps over 0.02 HU in Hammer. Bake subdivisions and unsupported transforms first. Split bend reversals. Parametric reshape requires regular panels and consistent geometry.
+Exact clipping supports one connected strip per bank with up to 512 riding faces, with upward inclinations from 40° to below 85°. It merges coplanar splits, including matching T-junctions. Repair gaps, holes, branches and warps over 0.02 HU in Hammer. Bake subdivisions and unsupported transforms first. Split bend reversals. Parametric reshape requires regular panels and consistent geometry.
 
 **Outside turns remain experimental.** The exit cover extends 32 HU at the low edge and 20 HU at the high edge. Check release direction on level curves. Watch for kicks or speed loss. Test low, middle and high lines at course speed in CS2. A matching preview alone cannot establish smooth in-game movement.
 

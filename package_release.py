@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 NAME = 'SurfStudio-HammerMod'
-STEM = NAME + '-2.1.0-beta.1'
+STEM = NAME + '-2.1.0-beta.2'
 DOCS = ['LICENSE', 'README.md', 'THIRD_PARTY.md', 'RELEASE.md']
 SOURCE = ['banks.py', 'bridge.py', 'editor.py', 'existing.py', 'installation.py',
           'ramps.py', 'package_release.py', 'test_banks.py', 'test_beta.py',
@@ -21,10 +21,11 @@ SOURCE = ['banks.py', 'bridge.py', 'editor.py', 'existing.py', 'installation.py'
 
 
 def package(binary, output):
-    output.mkdir(exist_ok=True)
+    output.mkdir(parents=True,exist_ok=True)
     source = output / (STEM + '-Source.zip')
     windows = output / (STEM + '-Windows-x64.zip')
     common = [ROOT / f for f in DOCS] + sorted((ROOT/'licenses').glob('*.txt'))
+    common.extend(sorted((ROOT/'docs/images').glob('*.jpg')))
     with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED) as z:
         for f in common + [ROOT / f for f in SOURCE]:
             z.write(f, f.relative_to(ROOT))
@@ -51,4 +52,4 @@ if __name__ == '__main__':
     binary = ROOT/'dist'/(NAME+'.exe')
     with tempfile.TemporaryDirectory() as work:
         subprocess.run([binary, '--self-test'], cwd=work, check=True, timeout=90)
-    package(binary, ROOT/'release')
+    package(binary, ROOT/'release'/STEM)

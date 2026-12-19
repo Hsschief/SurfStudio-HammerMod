@@ -111,6 +111,58 @@ class Existing(unittest.TestCase):
         self.maps.mkdir()
         path.write_bytes(self.src.to_bytes())
         self.assertEqual(ramps.selection_sets(VMap.load(path))['SurfStudio'],self.ids)
+    def test_direct_multiple_banks(self):
+        path=bridge.example(self.maps)
+        doc=VMap.load(path)
+        first=ramps.selection_sets(doc)['SurfStudio'][0]
+        with self.assertRaisesRegex(ValueError,'Physics Type'):bridge.Link.current(path)
+        doc.node(first)['physicsType']='none'
+        path.write_bytes(doc.to_bytes())
+        before=path.read_bytes()
+        link=bridge.Link.current(path)
+        self.assertTrue(link.waiting)
+        self.assertEqual(path.read_bytes(),before)
+        self.assertFalse(path.with_suffix('.surf.json').exists())
+        ramps.attach_reference(doc,'maps/prefabs/surfstudio/'+bridge.sidecar(path).name)
+        path.write_bytes(doc.to_bytes())
+        self.assertIn('2 clip meshes',link.update())
+        self.assertFalse(link.waiting)
+        second=doc.attach(doc.new_mesh(wedge((3000,0,0),(3512,192,256),'+y',GRID),options={'physicsType':'none'}))
+        ramps.add_set(doc,'SurfStudio 2',[second])
+        path.write_bytes(doc.to_bytes())
+        before=path.read_bytes()
+        self.assertIn('4 clip meshes',link.update())
+        self.assertEqual(path.read_bytes(),before)
+        resumed=bridge.Link.open(path)
+        self.assertTrue(resumed.direct)
+        self.assertEqual(path.read_bytes(),before)
+        self.assertEqual(list(self.maps.glob('*.vmap')),[path])
+        child=bridge.sidecar(path)
+        before=child.read_bytes()
+        ref=next(n for n in doc.iter_nodes() if n.type=='CMapPrefab')
+        ref['origin']=(1.,0.,0.)
+        path.write_bytes(doc.to_bytes())
+        with self.assertRaisesRegex(ValueError,'transform'):resumed.update()
+        self.assertEqual(child.read_bytes(),before)
+        ref['origin']=(0.,0.,0.)
+        ramps.add_set(doc,'SurfStudio 3',[second])
+        path.write_bytes(doc.to_bytes())
+        with self.assertRaisesRegex(ValueError,'multiple'):resumed.update()
+        self.assertEqual(child.read_bytes(),before)
+
+    def test_direct_foreign_clip(self):
+        path=bridge.example(self.maps)
+        doc=VMap.load(path)
+        first=ramps.selection_sets(doc)['SurfStudio'][0]
+        doc.node(first)['physicsType']='none'
+        path.write_bytes(doc.to_bytes())
+        child=bridge.sidecar(path)
+        child.parent.mkdir(parents=True)
+        child.write_bytes(self.src.to_bytes())
+        original=child.read_bytes()
+        with self.assertRaisesRegex(ValueError,'another asset'):bridge.Link.current(path)
+        self.assertEqual(child.read_bytes(),original)
+
     def test_versioning(self):
         a,b=[bridge.export(self.src,self.ids,self.out,'ss_bank','only') for _ in range(2)]
         self.assertNotEqual(a,b)

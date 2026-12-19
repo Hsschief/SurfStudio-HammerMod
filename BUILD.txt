@@ -1,4 +1,4 @@
-SurfStudio-HammerMod 2.1.0-beta.1
+SurfStudio-HammerMod 2.1.0-beta.2
 
 Use 64-bit Windows, CPython 3.14 with Tk, and an installed CS2 Workshop Tools addon.
 The release was built with Python 3.14.10. In PowerShell, from the source root, run
@@ -18,7 +18,7 @@ default library, independently of saved GUI preferences.
 
 The package script reruns the suite, builds a standalone Windows executable
 with PyInstaller, runs the packaged self-test, then creates both archives and
-SHA256SUMS.txt under release. Use a clean checkout for publishing. Review the
+SHA256SUMS.txt under release/SurfStudio-HammerMod-2.1.0-beta.2. Use a clean checkout for publishing. Review the
 runtime notices when changing Python, NumPy or other build dependencies.
 
 Without CS2, use python -m unittest test_beta for discovery, setup and geometry
@@ -26,5 +26,5 @@ tests. The Windows CI job runs this subset. A real game installation is needed
 for the full suite. No map templates are distributed.
 
 Publish both ZIPs and SHA256SUMS.txt on the same GitHub prerelease for tag
-v2.1.0-beta.1 with the text in RELEASE.md. The binary package also includes a
+v2.1.0-beta.2 with the text in RELEASE.md. The binary package also includes a
 copy of the matching source ZIP. Keep LICENSE and third-party notices intact.
