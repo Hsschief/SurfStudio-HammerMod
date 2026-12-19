@@ -6,25 +6,95 @@ Edit a ramp in Hammer, press **Ctrl+S**, and check the updated player clips in S
 
 ## Start here
 
+[Download the Windows beta](https://github.com/Hsschief/SurfStudio-HammerMod/releases/download/v2.1.0-beta.1/SurfStudio-HammerMod-2.1.0-beta.1-Windows-x64.zip) · [Create a ramp](#create-a-ramp) · [Edit and clip an existing ramp](#edit-and-clip-an-existing-ramp) · [Choose an output](#choose-an-output)
+
 1. Install **CS2 Workshop Tools**, create an addon and open it in Hammer.
-2. Download **SurfStudio-HammerMod-2.1.0-beta.1-Windows-x64.zip** from this repository’s Releases page. Extract the entire ZIP to a writable folder. The Windows build includes Python and NumPy.
-3. Run **SurfStudio-HammerMod.exe**. Confirm the detected Steam library and select the same addon as Hammer. If needed, browse to the Counter-Strike Global Offensive directory containing `content` and `game`. **Setup** lets you change this later.
-4. Choose **Create example** to make a wedge and a separate block in your addon. The inspector opens with the ramp selected. Choose **Link map copy** and **Open in Hammer**. If the local request fails, open the saved copy with Hammer’s File menu.
+2. Extract the entire Windows ZIP to a writable folder and run **SurfStudio-HammerMod.exe**. Python and NumPy are included.
+3. Confirm the CS2 installation and choose **the same addon you opened in Hammer**. Click **Use this addon**. If detection fails, browse to the Counter-Strike Global Offensive folder containing `content` and `game`. You can change this later under **Setup**.
 
-The example is an editing fixture. It has no playable course. SurfStudio builds it from your local installation and gives new files unique names.
+![First-run setup with the CS2 folder and example addon selected](docs/images/setup.jpg)
 
-## Try a change
+The screenshots use `surf_lab`. Substitute your own addon. Click any screenshot to enlarge it.
 
-Hide **Player Clip** under **Auto Vis Groups** so you can select the visible ramp. In Edge mode, raise its top edge and save the linked copy. Wait for **Updated**. The linked preview shows the saved mesh, angle range and vertical span. Toggle **Clips** to inspect the generated collision. Turn **Player Clip** back on in Hammer.
+## Create a ramp
 
-The optional **Request Open in Hammer after each rebuild** control sends a local `open_asset` request. It may switch tabs. Hammer can retain an older prefab in memory even after a successful request. **Save all pending edits** before using File Reload (default on the tested installation, Ctrl+Shift+F12) or reopening the map. Check collision before compiling.
+### 1. Shape a 90° left turn
 
-## Use your own ramp
+Choose **left_90** in the top-left preset menu. If you already have a link running, click **Show generator** first. Drag in the preview to orbit the ramp and follow the **IN** and **OUT** markers to check travel direction.
 
-- Back up your map. Select one connected ramp’s visible world meshes in Hammer. Optionally create an object selection set named `SurfStudio` (Ctrl+R on the tested installation). Save.
-- Choose **Edit / clip existing**. Confirm the file and highlighted mesh IDs. Ctrl-click to select multiple pieces. Double-click a prefab reference to inspect its source. **Latest saved VMAP** uses modification time and may pick a different file from the active tab.
-- Review the slope, warp and seam warnings. Pick an output below. Check overlapping old clips before retiring any. The bounds check only finds top-level world clips. It can include unrelated objects and miss clips inside models, groups or prefabs.
-- Edit only the visible mesh in the linked copy. Keep the generated prefab at world origin with zero rotation and unit scale. Save to rebuild. After closing SurfStudio, choose **Resume link** on the linked visual VMAP to rebuild and continue.
+![Curve generator showing a 90-degree left turn, high edge on the right and 13 riding planes](docs/images/curve.jpg)
+
+| Control | Example | What to adjust |
+| --- | --- | --- |
+| High edge / Bank angle | Right / 53.13° | Choose which edge sits higher and how steeply the ramp banks across its width. |
+| Horizontal run | 256 HU | Set the horizontal distance between the low and high edges. |
+| Total drop | 0 HU | Increase this to lower the exit relative to the entrance. |
+| Radius / Sweep | 1,536 HU / 90° | A larger radius widens the turn. Sweep sets the change in heading. |
+| Divisions / Entry / exit | 12 / 256 HU | Adjust how finely the curve turns and how much straight travel to leave at each end. |
+
+HU means Hammer units. For a straight bank, choose **straight** and set **Length** instead of the curve controls.
+
+### 2. Check the collision and place the prefab
+
+1. Toggle **Clips**. The green preview shows the riding clips. This switch only changes the preview. The exported ramp includes collision either way.
+2. Set **Prefab filename** to a short name such as `surf_left_90`. Use lowercase letters, numbers and underscores, starting with a letter. Confirm **Target addon**, then click **Create Hammer prefab**.
+3. In Hammer, open the **Asset Browser**, search for the saved name and drag the prefab into your map. Keep its scale at **1**. **Open in Hammer** opens the source file separately if you want to inspect it.
+4. To change the shape later, use **Load recipe…** and choose the JSON from the `recipes` folder beside the executable. Export again and place the new version. Check the saved filename because SurfStudio adds a suffix when a name is taken.
+
+![Clips enabled on the same turn, showing green riding panels and the Create Hammer prefab button](docs/images/curve-clips.jpg)
+
+The prefab is saved under `content/csgo_addons/<addon>/maps/prefabs/hammer_banks/`. For automatic clip updates after mesh edits in Hammer, create a link using the next tutorial.
+
+## Edit and clip an existing ramp
+
+### 1. Pick the visible mesh
+
+**Practice on the example** by clicking **Create example**. SurfStudio writes a wedge and a separate block to `ss_example.vmap`, then opens the inspector with the wedge selected. This is an editing exercise with no playable route.
+
+**For your own map**, back it up first. In Hammer’s **Objects** mode, select the visible world meshes of one connected bank. You can save them as an object selection set named `SurfStudio` with **Ctrl+R**. Save the VMAP with **Ctrl+S**, then choose **Edit / clip existing…** in SurfStudio and open that file.
+
+- A saved `SurfStudio` set preselects supported meshes. Otherwise, Ctrl-click the rows belonging to the bank. Double-click a prefab reference to inspect its source.
+- Check the filename and mesh IDs. **Latest saved VMAP** uses modification time and can pick another file.
+- Review the face count, inclination, warp and seam warnings. In this example, mesh **73** has one riding face at **53.13°**, zero warp and two proposed clip meshes. Your IDs may differ.
+
+![Existing ramps inspector showing mesh 73 selected, zero warp and the Link map copy button along the bottom](docs/images/inspector.jpg)
+
+### 2. Link a copy of the map
+
+1. Check **Output name** and click **Link map copy**. This keeps the surrounding level and disables collision on the selected visual meshes in the copy. The original stays intact.
+2. If prompted about overlapping clips, retire only IDs you recognize as old collision for this ramp. A blank answer keeps them all. The bounds check can include unrelated objects and miss clips inside groups, models or prefabs. Inspect for duplicate collision before compiling.
+3. Click **Open in Hammer** or use Hammer’s **File → Open**. Confirm the title shows the linked copy, here `ss_example_edit.vmap`. Leave SurfStudio running and check for **Watching**.
+
+> **Edit the visible mesh in the linked copy.** SurfStudio manages the separate `_clips.vmap` prefab. Leave that prefab at world origin with zero rotation and unit scale.
+
+### 3. Raise the top edge in Hammer
+
+1. In **Auto Vis Groups**, uncheck **Player Clip** to reveal the orange example wedge.
+2. Press **2** for **Edges**. In the **Side** view, click the long upper edge. Look for a yellow line with red endpoints. **Ctrl+Shift+A** frames the selection in all views on the tested setup.
+3. Keep the pointer in the Side view and press **↑** once to nudge the ridge upward. Confirm that only the top edge moved, then press **Ctrl+S**.
+
+![Hammer in Edges mode with Player Clip hidden and the wedge's upper edge selected in yellow in the Side view](docs/images/hammer-edge.jpg)
+
+### 4. Verify the rebuild
+
+Wait for **Updated** at the bottom of SurfStudio. In **Linked save**, toggle **Clips** to compare the saved mesh with its generated collision. Read the measurements **beneath the preview**. The disabled fields on the left still belong to the generator.
+
+| Example measurement | Before | After a 1 HU lift |
+| --- | ---: | ---: |
+| Vertical span | 341.33 HU | 342.33 HU |
+| Riding face inclination | 53.130° | 53.211° |
+
+![Linked save reporting 53.211 degrees, 342.33 HU vertical span and two updated clip meshes](docs/images/linked-save.jpg)
+
+Turn **Player Clip** back on in Hammer. The red overlay should cover the riding surface. Look along the seams and both ends for gaps, exposed edges or duplicate clips. Compile and test the ramp in CS2 before publishing.
+
+![Hammer with Player Clip enabled again, showing the red collision overlay and two player clips in Auto Vis Groups](docs/images/hammer-clips.jpg)
+
+**Still seeing the old shape?** Save all pending edits before using **File Reload** (**Ctrl+Shift+F12** on the tested setup) or reopening the map. The optional **Request Open in Hammer after each rebuild** sends a local `open_asset` request. It may switch tabs and Hammer can still cache the previous prefab.
+
+To continue another day, choose **Resume link…** and select the linked visual VMAP. Keep its matching `.surf.json` and clip prefab in place.
+
+## Choose an output
 
 | Action | Result |
 | --- | --- |
@@ -33,8 +103,6 @@ The optional **Request Open in Hammer after each rebuild** control sends a local
 | Save clipped copy | Standalone prefab with the selected visual meshes, UVs and clips |
 | Clips only | Collision at the source coordinates. Disable original visual collision and remove duplicates yourself |
 | Reshape in editor | Fits supported straight or circular paths to a new shell. Review orientation, first material and new UVs before exporting |
-
-**Show generator** keeps recipe edits separate from the linked save. Create straight, curved or spiral banks and export a new prefab under `maps/prefabs/hammer_banks`. Recipes go in `recipes` beside the executable. Use unit prefab scale. The generator’s bank angle is the transverse slope. The linked view reports total face inclination, including downhill grade.
 
 ## Files and recovery
 
