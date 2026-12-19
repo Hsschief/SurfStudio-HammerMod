@@ -1,0 +1,17 @@
+name: Windows portable tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v test_beta
+      - run: python -m PyInstaller --onefile --windowed --noupx --name SurfStudio-HammerMod editor.py
